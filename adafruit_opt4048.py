@@ -602,21 +602,16 @@ class OPT4048:  # noqa: PLR0904, too many public methods
 
         :param int value: The low threshold value as a 32-bit integer
         """
-        # Find the appropriate exponent and mantissa values that represent the threshold
+        # The register holds a 12-bit mantissa and a 4-bit exponent, and the
+        # threshold in ADC codes is mantissa << (8 + exponent) (datasheet
+        # equations 10-13), so drop the 8 bits first and find the smallest
+        # exponent that fits the rest in 12 bits.
         exponent = 0
-        mantissa = value
-
-        # The mantissa needs to fit in 12 bits, so we start by shifting right
-        # to determine how many shifts we need (which gives us the exponent)
-        # Note that the threshold registers already have 8 added to exponent
-        # internally so we first subtract 8 from our target exponent
-        if mantissa > 0xFFF:  # If value won't fit in 12 bits
-            while mantissa > 0xFFF and exponent < 15:
-                mantissa >>= 1
-                exponent += 1
-            if mantissa > 0xFFF:  # If still won't fit with max exponent, clamp
-                mantissa = 0xFFF
-                exponent = 15 - 8  # Max exponent (15) minus the 8 that's added internally
+        mantissa = value >> 8
+        while mantissa > 0xFFF and exponent < 15:
+            mantissa >>= 1
+            exponent += 1
+        mantissa = min(mantissa, 0xFFF)
 
         # Write the exponent and mantissa to the register
         self._threshold_low_exponent = exponent
@@ -644,21 +639,16 @@ class OPT4048:  # noqa: PLR0904, too many public methods
 
         :param int value: The high threshold value as a 32-bit integer
         """
-        # Find the appropriate exponent and mantissa values that represent the threshold
+        # The register holds a 12-bit mantissa and a 4-bit exponent, and the
+        # threshold in ADC codes is mantissa << (8 + exponent) (datasheet
+        # equations 10-13), so drop the 8 bits first and find the smallest
+        # exponent that fits the rest in 12 bits.
         exponent = 0
-        mantissa = value
-
-        # The mantissa needs to fit in 12 bits, so we start by shifting right
-        # to determine how many shifts we need (which gives us the exponent)
-        # Note that the threshold registers already have 8 added to exponent
-        # internally so we first subtract 8 from our target exponent
-        if mantissa > 0xFFF:  # If value won't fit in 12 bits
-            while mantissa > 0xFFF and exponent < 15:
-                mantissa >>= 1
-                exponent += 1
-            if mantissa > 0xFFF:  # If still won't fit with max exponent, clamp
-                mantissa = 0xFFF
-                exponent = 15 - 8  # Max exponent (15) minus the 8 that's added internally
+        mantissa = value >> 8
+        while mantissa > 0xFFF and exponent < 15:
+            mantissa >>= 1
+            exponent += 1
+        mantissa = min(mantissa, 0xFFF)
 
         # Write the exponent and mantissa to the register
         self._threshold_high_exponent = exponent
